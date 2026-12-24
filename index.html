@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.minepi.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com;">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <title>파이 브레인 데일리</title>
 <style>
 /*
@@ -121,6 +123,33 @@ button, input, textarea {
   transition: transform 0.08s ease;
 }
 .lang-btn:active { transform: translateY(2px); }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pi-btn {
+  border: 1.5px solid rgba(247, 201, 72, 0.55);
+  background: var(--stage-hi);
+  color: var(--gold);
+  border-radius: 999px;
+  padding: 0 14px;
+  height: 40px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+  transition: transform 0.08s ease;
+}
+.pi-btn:active { transform: translateY(2px); }
+.pi-btn:disabled { opacity: 0.6; cursor: default; }
 
 /* Stats strip */
 .stats {
@@ -658,7 +687,10 @@ button, input, textarea {
         <div class="brand-sub" id="t-appSub">Pi Browser mini-app demo · Ad-ready</div>
       </div>
     </div>
-    <button class="lang-btn" id="btn-lang" type="button">KO / EN</button>
+    <div class="top-actions">
+      <button class="pi-btn" id="btn-pi-login" type="button">Sign in with Pi</button>
+      <button class="lang-btn" id="btn-lang" type="button">KO / EN</button>
+    </div>
   </header>
 
   <section class="stats" aria-label="기록">
@@ -1005,7 +1037,12 @@ Features:
       timeoutTitle: '시간 초과!',
       copyDone: '전체 선택됐어요! 길게 눌러 복사한 뒤 Pi App Studio에 붙여넣어 주세요.',
       adRevived: '기회가 1개 복구됐어요!',
-      adDoubled: '보너스 코인이 2배로 들어왔어요!'
+      adDoubled: '보너스 코인이 2배로 들어왔어요!',
+      piSignIn: 'Pi 로그인',
+      piNoSdk: 'Pi Browser에서만 Pi 로그인을 사용할 수 있어요.',
+      piAuthFail: 'Pi 인증에 실패했어요.',
+      piLoginFail: 'Pi 로그인에 실패했어요.',
+      piLoginOk: 'Pi 로그인 완료!'
     },
     en: {
       appTitle: 'PiBrain Daily',
@@ -1036,7 +1073,12 @@ Features:
       timeoutTitle: 'Time’s up!',
       copyDone: 'Selected all! Tap Copy and paste it into Pi App Studio.',
       adRevived: '+1 heart restored!',
-      adDoubled: 'Bonus coins doubled!'
+      adDoubled: 'Bonus coins doubled!',
+      piSignIn: 'Sign in with Pi',
+      piNoSdk: 'Pi sign-in is available in the Pi Browser.',
+      piAuthFail: 'Pi authentication failed.',
+      piLoginFail: 'Pi login failed.',
+      piLoginOk: 'Signed in with Pi!'
     }
   };
 
@@ -1062,6 +1104,70 @@ Features:
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
   }
+
+  // ---- Pi Network sign-in (static front-end, Pi SDK v2.0) ----
+  // Token and user are kept in memory only — never written to localStorage.
+  let piSessionToken = null;
+  let piUser = null;
+
+  function onIncompletePaymentFound(payment) {
+    console.log('Pi incomplete payment found:', payment);
+  }
+
+  function renderPiBadge() {
+    const btn = $('btn-pi-login');
+    if (!btn) return;
+    if (piUser && piUser.username) {
+      btn.textContent = '@' + piUser.username;
+    } else {
+      btn.textContent = I18N[lang].piSignIn;
+    }
+  }
+
+  async function signInWithPi() {
+    if (!window.Pi || typeof window.Pi.init !== 'function' || typeof window.Pi.authenticate !== 'function') {
+      toast(I18N[lang].piNoSdk);
+      return;
+    }
+    const btn = $('btn-pi-login');
+    try {
+      if (btn) btn.disabled = true;
+      await window.Pi.init({ version: "2.0" });
+      const authResult = await window.Pi.authenticate(["username"], onIncompletePaymentFound);
+      // Only authResult.accessToken is used. authResult.uid / authResult.username are ignored.
+      const accessToken = authResult && authResult.accessToken;
+      if (!accessToken) {
+        toast(I18N[lang].piAuthFail);
+        return;
+      }
+      const res = await fetch('https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken: accessToken })
+      });
+      if (!res.ok) {
+        toast(I18N[lang].piLoginFail + ' (' + res.status + ')');
+        return;
+      }
+      const data = await res.json();
+      if (!data || !data.sessionToken) {
+        toast(I18N[lang].piLoginFail);
+        return;
+      }
+      piSessionToken = data.sessionToken;
+      const user = data.user || {};
+      piUser = { uid: user.uid, username: user.username };
+      renderPiBadge();
+      toast(I18N[lang].piLoginOk);
+    } catch (err) {
+      console.log('Pi sign-in error:', err && err.message ? err.message : err);
+      toast(I18N[lang].piLoginFail);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  $('btn-pi-login').addEventListener('click', signInWithPi);
 
   function renderStats() {
     $('stat-streak').textContent = getNum(KEY_STREAK);
@@ -1094,6 +1200,7 @@ Features:
     $('btn-double-ad').textContent = t.doubleBtn;
     $('btn-play-again').textContent = t.againBtn;
     $('btn-lang').textContent = lang === 'ko' ? 'EN 보기' : '한국어';
+    renderPiBadge();
   }
 
   // Tabs
