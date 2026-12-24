@@ -292,6 +292,12 @@ button, input, textarea {
 }
 .mode-btn.hiddenpi .mode-name { letter-spacing: 0.01em; }
 
+.mode-btn.pitrivia {
+  background: linear-gradient(155deg, #ffb1cf, #e0568c);
+  color: #3a0a20;
+  box-shadow: 0 5px 0 #a12e5c;
+}
+
 .mode-tag {
   font-size: 12px;
   font-weight: 800;
@@ -742,9 +748,14 @@ button, input, textarea {
 
       <div class="mode-grid">
         <button class="mode-btn quiz" id="btn-start-quiz" type="button">
-          <span class="mode-tag" id="t-m1Tag">매일 5문제 · 15초</span>
+          <span class="mode-tag" id="t-m1Tag">매일 5문제 · 20초 (총 268문제)</span>
           <span class="mode-name" id="t-m1Name">오늘의 데일리 퀴즈</span>
-          <span class="mode-sub" id="t-m1Sub">상식·과학·파이 생태계 문제</span>
+          <span class="mode-sub" id="t-m1Sub">상식·과학·세계 상식 문제</span>
+        </button>
+        <button class="mode-btn pitrivia" id="btn-start-pi" type="button">
+          <span class="mode-tag" id="t-piTag">선택 플레이 · 5문제 · 20초 (총 32문제)</span>
+          <span class="mode-name" id="t-piName">파이 상식 퀴즈 (선택)</span>
+          <span class="mode-sub" id="t-piSub">파이 생태계·블록체인 문제만 모아서</span>
         </button>
         <button class="mode-btn math" id="btn-start-math" type="button">
           <span class="mode-tag" id="t-m2Tag">무제한 · 스피드</span>
@@ -754,7 +765,7 @@ button, input, textarea {
         <button class="mode-btn live" id="btn-start-global" type="button">
           <span class="mode-tag" id="t-m3Tag">Open Trivia DB · 실시간 5문제</span>
           <span class="mode-name" id="t-m3Name">라이브 글로벌 퀴즈 (영문·무한)</span>
-          <span class="mode-sub" id="t-m3Sub">매번 새로운 세계 상식 5문제 · 오프라인이면 내장 300문제</span>
+          <span class="mode-sub" id="t-m3Sub">매번 새로운 세계 상식 5문제 · 오프라인이면 내장 일반 상식 268문제</span>
         </button>
         <a class="mode-btn hiddenpi" id="btn-start-hiddenpi" href="./find-the-pi.html">
           <span class="mode-tag">보너스 게임 · 3단계 + ∞ 무한 챌린지</span>
@@ -875,7 +886,7 @@ button, input, textarea {
       <textarea class="prompt-box" id="studio-prompt" readonly>Build a mobile-first bilingual (English / Korean) daily trivia & brain game called "PiBrain Daily".
 
 Features:
-1. Daily 5-Question Quiz (general knowledge, science, Pi ecosystem trivia) with a 15-second timer, instant explanations, and 3 hearts.
+1. Daily 5-Question Quiz (general knowledge, science, world trivia — Pi ecosystem questions separated into an optional Pi Trivia card) with a 20-second timer, instant explanations, and 3 hearts.
 2. Endless Speed Math Rush mode (10-second timer per problem, increasing difficulty).
 3. Top stats bar showing daily streak, best score, and bonus coins saved persistently.
 4. Integrate Pi Ad Network placeholders:
@@ -1514,6 +1525,21 @@ Features:
     ]
   };
 
+  // Pi ecosystem / blockchain questions are separated from the casual Daily pool
+  // so players with zero Pi knowledge can play without friction. All 300 are kept.
+  function isPiQuestion(q) {
+    const cat = String((q && q.cat) || '');
+    return /(^|\s)pi(\s|$)|파이/i.test(cat);
+  }
+  const GENERAL_POOL = {
+    ko: QUESTIONS.ko.filter((q) => !isPiQuestion(q)),
+    en: QUESTIONS.en.filter((q) => !isPiQuestion(q))
+  };
+  const PI_POOL = {
+    ko: QUESTIONS.ko.filter(isPiQuestion),
+    en: QUESTIONS.en.filter(isPiQuestion)
+  };
+
   const I18N = {
     ko: {
       appTitle: '파이 브레인 데일리',
@@ -1526,17 +1552,20 @@ Features:
       tabLaunch: '등록 가이드',
       heroTitle: '오늘의 5문제 도전해 보세요',
       heroDesc: '틀렸을 때 보상형 광고로 부활하고, 끝난 뒤 광고 보고 코인을 2배로 받는 구조까지 직접 체험할 수 있어요.',
-      m1Tag: '매일 5문제 · 15초 (총 {n}문제)',
+      m1Tag: '매일 5문제 · 20초 (총 {n}문제)',
       m1Name: '오늘의 데일리 퀴즈',
-      m1Sub: '상식·과학·파이 생태계 문제',
+      m1Sub: '상식·과학·세계 상식 문제',
+      piTag: '선택 플레이 · 5문제 · 20초 (총 {n}문제)',
+      piName: '파이 상식 퀴즈 (선택)',
+      piSub: '파이 생태계·블록체인 문제만 모아서',
       m2Tag: '무제한 · 스피드',
       m2Name: '두뇌 암산 러시',
       m2Sub: '10초 안에 맞히는 중독성 게임',
       m3Tag: 'Open Trivia DB · 실시간 5문제',
       m3Name: '라이브 글로벌 퀴즈 (영문·무한)',
-      m3Sub: '매번 새로운 세계 상식 5문제 · 오프라인이면 내장 300문제',
+      m3Sub: '매번 새로운 세계 상식 5문제 · 오프라인이면 내장 일반 상식 {n}문제',
       globalLoading: '불러오는 중…',
-      globalFallback: '글로벌 퀴즈를 불러오지 못해 내장 300문제에서 랜덤 5문제로 출제해요.',
+      globalFallback: '글로벌 퀴즈를 불러오지 못해 내장 일반 상식 {n}문제에서 랜덤 5문제로 출제해요.',
       bonusDesc: '보너스 코인 모으기 (광고 체험)',
       dailyAdBtn: '+20 코인 광고 체험',
       reviveBtn: '광고 보고 기회 복구',
@@ -1567,17 +1596,20 @@ Features:
       tabLaunch: 'Publish',
       heroTitle: 'Try Today’s 5-Question Challenge',
       heroDesc: 'Preview rewarded ad revives on mistakes and 2× bonus coin claims after each round.',
-      m1Tag: '5 Questions · 15s ({n}Q Pool)',
+      m1Tag: '5 Questions · 20s ({n}Q Pool)',
       m1Name: 'Daily Trivia Quiz',
-      m1Sub: 'Science, trivia & Pi ecosystem',
+      m1Sub: 'Science, world trivia & general knowledge',
+      piTag: 'Optional · 5 Questions · 20s ({n}Q Pool)',
+      piName: 'Pi Trivia (Optional)',
+      piSub: 'Pi ecosystem & blockchain questions only',
       m2Tag: 'Endless · Speed',
       m2Name: 'Brain Math Rush',
       m2Sub: '10s per problem, fast & addictive',
       m3Tag: 'Open Trivia DB · Live 5Q',
       m3Name: 'Live Global Quiz (Infinite)',
-      m3Sub: 'Fresh world trivia every round · 300Q fallback offline',
+      m3Sub: 'Fresh world trivia every round · {n}Q general fallback offline',
       globalLoading: 'Loading…',
-      globalFallback: 'Could not load the global quiz — drew 5 random questions from the built-in 300Q pool.',
+      globalFallback: 'Could not load the global quiz — drew 5 random questions from the built-in {n}Q general pool.',
       bonusDesc: 'Try a rewarded ad bonus',
       dailyAdBtn: '+20 Coins (Demo Ad)',
       reviveBtn: 'Revive (+1 Heart Ad)',
@@ -1705,15 +1737,20 @@ Features:
     $('t-tabLaunch').textContent = t.tabLaunch;
     $('t-heroTitle').textContent = t.heroTitle;
     $('t-heroDesc').textContent = t.heroDesc;
-    $('t-m1Tag').textContent = t.m1Tag.replace('{n}', String(QUESTIONS[lang].length));
+    const generalCount = GENERAL_POOL[lang].length;
+    const piCount = PI_POOL[lang].length;
+    $('t-m1Tag').textContent = t.m1Tag.replace('{n}', String(generalCount));
     $('t-m1Name').textContent = t.m1Name;
     $('t-m1Sub').textContent = t.m1Sub;
+    $('t-piTag').textContent = t.piTag.replace('{n}', String(piCount));
+    $('t-piName').textContent = t.piName;
+    $('t-piSub').textContent = t.piSub;
     $('t-m2Tag').textContent = t.m2Tag;
     $('t-m2Name').textContent = t.m2Name;
     $('t-m2Sub').textContent = t.m2Sub;
     $('t-m3Tag').textContent = t.m3Tag;
     $('t-m3Name').textContent = t.m3Name;
-    $('t-m3Sub').textContent = t.m3Sub;
+    $('t-m3Sub').textContent = t.m3Sub.replace('{n}', String(generalCount));
     $('t-bonusDesc').textContent = t.bonusDesc;
     $('btn-daily-ad').textContent = t.dailyAdBtn;
     $('btn-revive').textContent = t.reviveBtn;
@@ -1749,8 +1786,8 @@ Features:
   let score = 0;
   let hearts = 3;
   let timer = null;
-  let timeLeft = 15;
-  let maxTime = 15;
+  let timeLeft = 20;
+  let maxTime = 20;
   let answered = false;
   let lastEarnedCoins = 0;
   let currentMath = null;
@@ -1842,9 +1879,9 @@ Features:
     quizSource = 'daily';
     const today = new Date().toISOString().slice(0, 10);
     const playedToday = localStorage.getItem(KEY_DAILY_DONE) === today;
-    const pool = QUESTIONS[lang];
+    const pool = GENERAL_POOL[lang];
     // First play each day uses a date-seeded Daily 5 (same for all players that day).
-    // Replays on the same day draw a fresh random 5 from the built-in 300-question pool.
+    // Replays on the same day draw a fresh random 5 from the general pool.
     queue = playedToday
       ? [...pool].sort(() => Math.random() - 0.5).slice(0, 5)
       : seededShuffle(pool, getDailySeed()).slice(0, 5);
@@ -1857,8 +1894,23 @@ Features:
     loadQuestion();
   }
 
+  function startPiQuiz() {
+    const pool = PI_POOL[lang];
+    if (!pool.length) return;
+    mode = 'quiz';
+    quizSource = 'pi';
+    queue = seededShuffle(pool, getDailySeed()).slice(0, Math.min(5, pool.length));
+    idx = 0;
+    score = 0;
+    hearts = 3;
+    doubledUsed = false;
+    showView('game');
+    renderHearts();
+    loadQuestion();
+  }
+
   // ---- Live Global Quiz (Open Trivia DB, free, no API key) ----
-  const OPENTDB_URL = 'https://opentdb.com/api.php?amount=5&type=multiple';
+  const OPENTDB_URL = 'https://opentdb.com/api.php?amount=5&type=multiple&difficulty=easy';
 
   // Decode HTML entities safely: textarea.innerHTML is parsed as text (never inserted into the DOM as markup).
   function decodeHtmlEntities(str) {
@@ -1939,7 +1991,7 @@ Features:
       loadQuestion();
     } catch (err) {
       console.log('Global quiz fetch failed, falling back to built-in pool:', err && err.message ? err.message : err);
-      const pool = QUESTIONS[lang];
+      const pool = GENERAL_POOL[lang];
       mode = 'quiz';
       quizSource = 'global';
       queue = shuffleArray(pool).slice(0, 5);
@@ -1950,7 +2002,7 @@ Features:
       showView('game');
       renderHearts();
       loadQuestion();
-      toast(I18N[lang].globalFallback);
+      toast(I18N[lang].globalFallback.replace('{n}', String(GENERAL_POOL[lang].length)));
     } finally {
       if (btn) btn.disabled = false;
       $('t-m3Tag').textContent = I18N[lang].m3Tag;
@@ -2000,7 +2052,7 @@ Features:
         b.addEventListener('click', () => handleAnswer(i, false));
         optWrap.appendChild(b);
       });
-      startTimer(15);
+      startTimer(20);
     } else {
       const level = Math.floor(idx / 3) + 1;
       currentMath = makeMathProblem(level);
@@ -2099,6 +2151,7 @@ Features:
   }
 
   $('btn-start-quiz').addEventListener('click', startQuiz);
+  $('btn-start-pi').addEventListener('click', startPiQuiz);
   $('btn-start-math').addEventListener('click', startMath);
   $('btn-start-global').addEventListener('click', startGlobalQuiz);
   $('btn-next').addEventListener('click', () => {
